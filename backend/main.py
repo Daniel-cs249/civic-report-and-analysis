@@ -1,1 +1,3 @@
-new file
+def new_file(){
+
+}
