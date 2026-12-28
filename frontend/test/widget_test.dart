@@ -8,12 +8,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:mocktest/main.dart';
+import 'package:mocktest/login.dart';
 
 void main() {
   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const Home());
+    await tester.pumpWidget(const MaterialApp(home: LoginPage()));
 
     // Verify that our counter starts at 0.
     expect(find.text('0'), findsOneWidget);
