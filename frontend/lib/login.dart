@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'auth_common.dart';
 import 'forgot_password.dart';
@@ -23,6 +23,13 @@ class _LoginPageState extends State<LoginPage> {
   String get baseUrl =>
       kIsWeb ? 'http://127.0.0.1:8000' : 'http://10.0.2.2:8000';
 
+  bool isStrongPassword(String value) {
+    final regex = RegExp(
+      r'^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>\-_+=]).{6,}$',
+    );
+    return regex.hasMatch(value);
+  }
+
   @override
   void dispose() {
     email.dispose();
@@ -38,6 +45,14 @@ class _LoginPageState extends State<LoginPage> {
 
     if (userEmail.isEmpty || userPassword.isEmpty) {
       say(context, 'Please enter both email and password.');
+      return;
+    }
+
+    if (!isStrongPassword(userPassword)) {
+      say(
+        context,
+        'Password needs 6+ chars, 1 uppercase, 1 number & 1 special symbol.',
+      );
       return;
     }
 
@@ -96,4 +111,4 @@ class _LoginPageState extends State<LoginPage> {
         authLink('Preview staff workspaces',
             () => say(context, 'Staff workspaces are not built yet.')),
       ]);
-}    
+}

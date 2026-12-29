@@ -108,3 +108,9 @@ Widget authLink(String label, VoidCallback onTap) => Center(
       ),
     );
 
+bool isStrongPassword(String password) {
+  final regex = RegExp(
+    r'^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>\-_+=]).{6,}$',
+  );
+  return regex.hasMatch(password);
+}

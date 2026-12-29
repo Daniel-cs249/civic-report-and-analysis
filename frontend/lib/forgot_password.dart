@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'auth_common.dart';
 
@@ -23,6 +23,13 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   String get baseUrl =>
       kIsWeb ? 'http://127.0.0.1:8000' : 'http://10.0.2.2:8000';
 
+  bool isStrongPassword(String value) {
+    final regex = RegExp(
+      r'^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>\-_+=]).{6,}$',
+    );
+    return regex.hasMatch(value);
+  }
+
   @override
   void dispose() {
     for (final c in [email, otp, password, confirm]) {
@@ -44,8 +51,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   Future<void> reset() async {
     final error = otp.text.trim() != demoOtp
         ? 'Incorrect OTP.'
-        : password.text.length < 6
-            ? 'Password needs 6 or more characters.'
+        : !isStrongPassword(password.text)
+            ? 'Password needs 6+ chars, 1 uppercase, 1 number & 1 special symbol.'
             : password.text != confirm.text
                 ? 'Passwords do not match.'
                 : null;
