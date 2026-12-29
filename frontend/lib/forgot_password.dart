@@ -1,4 +1,7 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'auth_common.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
@@ -12,7 +15,13 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   final otp = TextEditingController();
   final password = TextEditingController();
   final confirm = TextEditingController();
+
+  bool isLoading = false;
   String? pending; // email the OTP was requested for
+
+  // Uses 127.0.0.1 for Chrome/Web/Windows, and 10.0.2.2 for Android Emulator
+  String get baseUrl =>
+      kIsWeb ? 'http://127.0.0.1:8000' : 'http://10.0.2.2:8000';
 
   @override
   void dispose() {
@@ -32,24 +41,49 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     say(context, 'Demo OTP: $demoOtp');
   }
 
-  void reset() {
-    final matches = accounts.entries.where((e) => e.value.email == pending);
-    final error = otp.text != demoOtp || matches.isEmpty
-        ? 'Could not verify those details.'
+  Future<void> reset() async {
+    final error = otp.text.trim() != demoOtp
+        ? 'Incorrect OTP.'
         : password.text.length < 6
             ? 'Password needs 6 or more characters.'
             : password.text != confirm.text
                 ? 'Passwords do not match.'
                 : null;
+
     if (error != null) {
       say(context, error);
       return;
     }
-    final account = matches.first;
-    accounts[account.key] =
-        (password: password.text, email: account.value.email, phone: account.value.phone);
-    say(context, 'Password changed. Please log in.');
-    Navigator.pop(context);
+    if (pending == null) return;
+
+    setState(() => isLoading = true);
+
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/api/forgot-password'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'email': pending,
+          'new_password': password.text,
+        }),
+      );
+
+      if (!mounted) return;
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        say(context, 'Password changed. Please log in.');
+        Navigator.pop(context);
+      } else {
+        say(context, data['detail'] ?? 'Failed to reset password.');
+      }
+    } catch (e) {
+      if (!mounted) return;
+      say(context, 'Cannot connect to server. Is FastAPI running?');
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
   }
 
   @override
@@ -62,7 +96,13 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         ],
         const SizedBox(height: 12),
         AuthButton(pending == null ? 'Send OTP' : 'Resend OTP', sendOtp, outline: true),
-        if (pending != null) AuthButton('Reset password', reset),
+        if (pending != null)
+          AuthButton(
+            isLoading ? 'Resetting...' : 'Reset password',
+            () {
+              if (!isLoading) reset();
+            },
+          ),
         authLink('Back to Log in', () => Navigator.pop(context)),
       ]);
 }
