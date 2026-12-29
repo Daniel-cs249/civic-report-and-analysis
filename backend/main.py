@@ -1,8 +1,9 @@
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, field_validator
 from passlib.context import CryptContext
 from jose import jwt
 from psycopg2 import errors
@@ -22,6 +23,19 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 JWT_SECRET = os.getenv("JWT_SECRET", "dev-secret")
 ALGORITHM = "HS256"
 
+PASSWORD_REGEX = re.compile(
+    r'^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>\-_+=]).{6,}$'
+)
+
+
+def validate_password_strength(value: str) -> str:
+    if not PASSWORD_REGEX.match(value):
+        raise ValueError(
+            "Password must be at least 6 characters and include 1 uppercase letter, 1 number, and 1 special symbol."
+        )
+    return value
+
+
 class SignupRequest(BaseModel):
     role_id: int
     name: str
@@ -29,17 +43,31 @@ class SignupRequest(BaseModel):
     phone_no: str
     password: str
 
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, v: str) -> str:
+        return validate_password_strength(v)
+
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
     new_password: str
 
+    @field_validator("new_password")
+    @classmethod
+    def check_password(cls, v: str) -> str:
+        return validate_password_strength(v)
+
+
 @app.get("/")
 def health_check():
     return {"status": "ok", "service": "Civic Report & Analysis API"}
+
 
 @app.get("/api/roles")
 def get_roles():
@@ -50,6 +78,7 @@ def get_roles():
             return cur.fetchall()
     finally:
         conn.close()
+
 
 @app.post("/api/signup", status_code=201)
 def signup(payload: SignupRequest):
@@ -76,6 +105,7 @@ def signup(payload: SignupRequest):
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         conn.close()
+
 
 @app.post("/api/login")
 def login(creds: LoginRequest):
@@ -116,6 +146,7 @@ def login(creds: LoginRequest):
             "role": user["role_name"],
         },
     }
+
 
 @app.post("/api/forgot-password")
 def forgot_password(payload: ForgotPasswordRequest):

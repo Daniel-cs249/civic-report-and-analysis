@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'theme.dart';
 
@@ -42,7 +42,7 @@ class AuthFrame extends StatelessWidget {
 }
 
 class AuthField extends StatefulWidget {
-  const AuthField(this.label, this.hint, this.controller, {this.secret = false, this.digits, this.email = false});
+  const AuthField(this.label, this.hint, this.controller, {super.key, this.secret = false, this.digits, this.email = false});
   final String label, hint;
   final TextEditingController controller;
   final bool secret, email;
@@ -90,7 +90,7 @@ class _AuthFieldState extends State<AuthField> {
 }
 
 class AuthButton extends StatelessWidget {
-  const AuthButton(this.label, this.onTap, {this.outline = false});
+  const AuthButton(this.label, this.onTap, {super.key, this.outline = false});
   final String label;
   final VoidCallback onTap;
   final bool outline;
@@ -108,3 +108,9 @@ Widget authLink(String label, VoidCallback onTap) => Center(
       ),
     );
 
+bool isStrongPassword(String password) {
+  final regex = RegExp(
+    r'^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>\-_+=]).{6,}$',
+  );
+  return regex.hasMatch(password);
+}
