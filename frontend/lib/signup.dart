@@ -16,9 +16,9 @@ class SignUpPage extends StatefulWidget {
 
 class _SignUpPageState extends State<SignUpPage> {
   final name = TextEditingController();
+  final email = TextEditingController();
   final password = TextEditingController();
   final confirm = TextEditingController();
-  final email = TextEditingController();
   final phone = TextEditingController();
   final otp = TextEditingController();
 
@@ -57,6 +57,22 @@ class _SignUpPageState extends State<SignUpPage> {
       phone,
       otp
     ]) {
+  // Matches your roles table: 1=superadmin, 2=admin, 3=supervisor, 4=citizen
+  static const int citizenRoleId = 4;
+
+  // Details checked when OTP was requested
+  ({String name, String email, String password, String phone})? pending;
+
+  bool isStrongPassword(String value) {
+    final regex = RegExp(
+      r'^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>\-_+=]).{6,}$',
+    );
+    return regex.hasMatch(value);
+  }
+
+  @override
+  void dispose() {
+    for (final c in [name, email, password, confirm, phone, otp]) {
       c.dispose();
     }
 
@@ -78,6 +94,7 @@ class _SignUpPageState extends State<SignUpPage> {
             ? 'Enter a valid email address.'
             : !isStrongPassword(password.text)
                 ? 'Password must have at least 8 characters, 1 uppercase letter, 1 number and 1 special symbol.'
+                ? 'Password needs 6+ chars, 1 uppercase, 1 number & 1 special symbol.'
                 : password.text != confirm.text
                     ? 'Passwords do not match.'
                     : !validPhone(phoneNum)
@@ -201,6 +218,11 @@ class _SignUpPageState extends State<SignUpPage> {
             ? detail.first['msg']?.toString() ?? 'Invalid input.'
             : detail?.toString() ?? 'OTP verification failed.';
 
+        // FastAPI returns a list for validation errors (422) or a string for HTTPException
+        final detail = data['detail'];
+        final message = detail is List && detail.isNotEmpty
+            ? detail.first['msg']?.toString() ?? 'Invalid input.'
+            : detail?.toString() ?? 'Failed to create account.';
         say(context, message);
       }
     } catch (e) {

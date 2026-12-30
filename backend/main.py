@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import smtplib
 
+import re
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
@@ -12,6 +13,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, field_validator
 from passlib.context import CryptContext
 from jose import jwt
 from psycopg2 import errors
@@ -63,6 +65,8 @@ pending_signups = {}
 
 PASSWORD_REGEX = re.compile(
     r'^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>\-_+=]).{8,}$'
+PASSWORD_REGEX = re.compile(
+    r'^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>\-_+=]).{6,}$'
 )
 
 
@@ -82,6 +86,13 @@ def validate_password_strength(value: str) -> str:
 # REQUEST MODELS
 # ==========================================
 
+    if not PASSWORD_REGEX.match(value):
+        raise ValueError(
+            "Password must be at least 6 characters and include 1 uppercase letter, 1 number, and 1 special symbol."
+        )
+    return value
+
+
 class SignupRequest(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     email: EmailStr
@@ -97,11 +108,14 @@ class SignupRequest(BaseModel):
 class OTPVerificationRequest(BaseModel):
     email: EmailStr
     otp: str = Field(pattern=r"^\d{6}$")
+    def check_password(cls, v: str) -> str:
+        return validate_password_strength(v)
 
 
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
@@ -277,23 +291,21 @@ def create_access_token(user_id, role):
 @app.get("/")
 def health_check():
 
-<<<<<<< .mine
 
 
 
 
 
-=======
     return {
         "status": "ok",
         "service": "Civic Report & Analysis API"
     }
 
->>>>>>> .theirs
 
 # ==========================================
 # GET AVAILABLE ROLES
 # ==========================================
+
 
 @app.get("/api/roles")
 def get_roles():
@@ -418,6 +430,10 @@ def signup_verify_otp(payload: OTPVerificationRequest):
 
     signup_data = pending_signups[email]
 
+
+@app.post("/api/signup", status_code=201)
+def signup(payload: SignupRequest):
+    hashed_pw = pwd_context.hash(payload.password)
     conn = get_connection()
 
     try:
@@ -677,6 +693,9 @@ def forgot_password_verify_otp(
         payload.new_password
     )
 
+@app.post("/api/forgot-password")
+def forgot_password(payload: ForgotPasswordRequest):
+    hashed_pw = pwd_context.hash(payload.new_password)
     conn = get_connection()
 
     try:
