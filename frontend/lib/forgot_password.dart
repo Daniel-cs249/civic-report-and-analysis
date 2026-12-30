@@ -21,7 +21,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   // Uses 127.0.0.1 for Chrome/Web/Windows, and 10.0.2.2 for Android Emulator
   String get baseUrl =>
-      kIsWeb ? 'http://127.0.0.1:8000' : 'http://10.0.2.2:8000';
+      kIsWeb ? 'http://127.0.0.1:8001' : 'http://10.0.2.2:8001';
 
   bool isStrongPassword(String value) {
     final regex = RegExp(
